@@ -23,7 +23,7 @@ the_group=rt-common
 change_on_script=true
 
 #Script versionnumber
-script_versionumber="V4.8"
+script_versionumber="V4.9"
 #Fullmenu true,false
 fullmenu=false
 
@@ -178,6 +178,10 @@ function SCRIPT_BASE_INSTALL {
 	fi
 }
 
+#Unused numbers and letters
+#   3    8 
+#         JK M O Q         
+
 function MENU {
 	LOG_REDIRECTION="/dev/null"
 	menu_options=("0" "System Information"
@@ -203,6 +207,8 @@ function MENU {
 	then
 		menu_options+=("L" "Show Installation log")
 		menu_options+=("D" "System Installed Information")
+		menu_options+=("F" "Update .rtorrent.rc to the latest version from github")
+		menu_options+=("P" "php enviroment check")
 	fi
 	
 	if [ -f $removelogfile ]
@@ -273,6 +279,8 @@ function MENU_OPTIONS () {
 	N)	SCRIPT;;
 	C)	SELECT_USER;;
 	D)	INSTALLED_INFORMATION;;
+	F)	LAST_RTORRENTRC;;
+	P)	ENV_CHECK;;
 	esac
 }
 
@@ -398,7 +406,10 @@ function CHANGELOG {
 	# github
 	link=$(wget -q -O - https://raw.githubusercontent.com/MarkusLange/r_ru-torrent-install-script/main/changelog)
 	
-	dialog --title "Changelog" --stdout --begin $x $y --no-collapse \
+	dialog --title "Changelog" \
+	--stdout \
+	--begin $x $y \
+	--no-collapse \
 	--backtitle "rtorrent & ruTorrent Installation Script $script_versionumber" \
 	--msgbox "$link" $height $width
 	EXITCODE=$?
@@ -889,9 +900,12 @@ function INSTALL_RTORRENT () {
 		do
 			#echo $f
 			output=$(echo $f | cut -d'/' -f9 | cut -d'-' -f1)
-			wget -q "$f" -O "$output".tar.gz
+			output_line=$(echo $f | cut -d'/' -f9)
+			#wget -q "$f" -O "$output".tar.gz
+			#wget --progress=bar:force "$f" -O "$output".tar.gz 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent and rtorrent download (wget)" $height $width
+			wget --progress=bar:force:noscroll "$f" -O "$output".tar.gz 2>&1 | dialog --colors --begin $x $y --progressbox "$output_line download (wget)" $height $width
 		done
-		
+				
 		tar xzvf libtorrent.tar.gz | dialog --colors --begin $x $y --progressbox "libtorrent: \Z1tar,\Z0 configure, make, make install" $height $width
 		cd /home/$stdin_user/libtorrent-*
 		
@@ -905,28 +919,29 @@ function INSTALL_RTORRENT () {
 		*)	N=$(($(nproc)-1));;
 		esac
 		
-		./configure --prefix=/usr/ 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, \Z1configure,\Z0 make, make install" $height $width
-		#make -j$(nproc) 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, configure, \Z1make,\Z0 make install" $height $width
-		make -j$N 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, configure, \Z1make,\Z0 make install" $height $width
-		checkinstall -D -y --fstrans=no 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, configure, make, \Z1make install\Z0" $height $width
+		./configure --prefix=/usr/ 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, \Z1configure,\Z0 make, checkinstall" $height $width
+		#make -j$(nproc) 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, configure, \Z1make,\Z0 checkinstall" $height $width
+		make -j$N 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, configure, \Z1make,\Z0 checkinstall" $height $width
+		checkinstall -D -y --fstrans=no 2>&1 | dialog --colors --begin $x $y --progressbox "libtorrent: tar, configure, make, \Z1checkinstall\Z0" $height $width
 		
 		cd /home/$stdin_user/
-		tar xzvf rtorrent.tar.gz | dialog --colors --begin $x $y --progressbox "rtorrent: \Z1tar,\Z0 configure, make, make install" $height $width
+		tar xzvf rtorrent.tar.gz | dialog --colors --begin $x $y --progressbox "rtorrent: \Z1tar,\Z0 configure, make, checkinstall" $height $width
+		
 		cd /home/$stdin_user/rtorrent-*
 		
 		#echo $(echo $RTORRENT_VERSION | cut -d'.' -f2)
-		if [[ "$(echo $RTORRENT_VERSION | cut -d'.' -f2)" -gt "10" ]]
+		if COMPARE_NUMBERS $RTORRENT_VERSION "0.10"
 		then
 			#echo ">10"
-			./configure --with-xmlrpc-tinyxml2 --prefix=/usr/ --libdir=/usr/lib 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, \Z1configure,\Z0 make, make install" $height $width
+			./configure --with-xmlrpc-tinyxml2 --prefix=/usr/ --libdir=/usr/lib 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, \Z1configure,\Z0 make, checkinstall" $height $width
 		else
 			#echo "<=10"
-			./configure --with-xmlrpc-c --prefix=/usr/ --libdir=/usr/lib 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, \Z1configure,\Z0 make, make install" $height $width
+			./configure --with-xmlrpc-c --prefix=/usr/ --libdir=/usr/lib 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, \Z1configure,\Z0 make, checkinstall" $height $width
 		fi
 		
 		#make -j$(nproc) 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, configure, \Z1make,\Z0 make install" $height $width
-		make -j$N 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, configure, \Z1make,\Z0 make install" $height $width
-		checkinstall -D -y --fstrans=no 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, configure, make, \Z1make install\Z0" $height $width
+		make -j$N 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, configure, \Z1make,\Z0 checkinstall" $height $width
+		checkinstall -D -y --fstrans=no 2>&1 | dialog --colors --begin $x $y --progressbox "rtorrent: tar, configure, make, \Z1checkinstall\Z0" $height $width
 		ldconfig
 		
 		cd /home/$stdin_user/
@@ -939,14 +954,8 @@ function INSTALL_RTORRENT () {
 }
 
 function RTORRENT () {
-	arr=("$@")
+	USER=("$@")
 	# USER[_] 0 User attribute, 1 Username, 2 User password, 3 Usergroup = Username, 4 User homedir, 5 User SSH status
-	USER[0]=
-	USER[1]=${arr[1]}
-	USER[2]=
-	USER[3]=${arr[3]}
-	USER[4]=${arr[4]}
-	USER[5]=
 	
 	#echo ${USER[1]}
 	#echo ${USER[3]}
@@ -963,7 +972,7 @@ function RTORRENT () {
 	#sed -i '/network.http.ssl_verify_host.set/a #network.rpc.use_xmlrpc.set = true' ${USER[4]}/.rtorrent.rc
 	#sed -i '/network.rpc.use_xmlrpc.set/a #network.rpc.use_jsonrpc.set = true' ${USER[4]}/.rtorrent.rc
 	
-	sed -i '/network.max_open_sockets.set/a #system.files.advise_random.hashing.set = true' ${USER[4]}/.rtorrent.rc
+	sed -i '/network.xmlrpc.size_limit.set/a #system.files.advise_random.hashing.set = true' ${USER[4]}/.rtorrent.rc
 	sed -i '/system.files.advise_random.hashing.set/a #system.files.advise_random.set = true' ${USER[4]}/.rtorrent.rc
 	
 	#https://github.com/rakshasa/rtorrent/issues/949#issuecomment-572528586
@@ -988,22 +997,24 @@ function RTORRENT () {
 	#change system.umask.set to 0007 so 660
 	sed -i '/system.umask/ s/0027/0007/' ${USER[4]}/.rtorrent.rc
 	
-	if (( $(echo $RTORRENT_VERSION | cut -d' ' -f1 | cut -d'-' -f1 | sed 's/\.//g' | sed 's/0//' | sed 's/v//') >= 100 ))
+	#enable session.umask.set so session changed from 600 to 640 new since 0.16.26 (0.16.25)
+	sed -i '/session.umask.set/ s/^#//' ${USER[4]}/.rtorrent.rc
+	
+	#echo $RTORRENT_VERSION
+	#if (( $(echo $RTORRENT_VERSION | cut -d' ' -f1 | cut -d'-' -f1 | sed 's/\.//g' | sed 's/0//' | sed 's/v//') >= 100 ))
+	if COMPARE_NUMBERS $RTORRENT_VERSION "0.10"
 	then
 		sed -i '/^#trackers.delay_scrape.*/ s/^#//' ${USER[4]}/.rtorrent.rc
 	fi
 	
+	#deaktivate log.add_output lines
+	#sed -i '/^log.add_output/ s/^/#/' ${USER[4]}/.rtorrent.rc
+	
 	#https://collectingwisdom.com/sed-replace-multiple-empty-lines-with-one/
 	#replace multiple empty lines with one single empty line for fun
-	sed -i '/^$/N;/^\n$/D' ${USER[4]}/.rtorrent.rc
+	#sed -i '/^$/N;/^\n$/D' ${USER[4]}/.rtorrent.rc
 	
 	chown -R ${USER[1]}:${USER[3]} ${USER[4]}/.rtorrent.rc
-	
-	CREATE_TMPFILES "${USER[@]}"
-	RTORRENT_SERVICE "${USER[@]}"
-	
-	echo "rtorrent.service" 1>> $LOG_REDIRECTION
-	cat /etc/systemd/system/rtorrent.service >> $LOG_REDIRECTION
 }
 
 function CREATE_TMPFILES () {
@@ -1045,6 +1056,9 @@ KillSignal=SIGINT
 [Install]
 WantedBy=default.target
 EOF
+
+	echo "rtorrent.service" 1>> $LOG_REDIRECTION
+	cat /etc/systemd/system/rtorrent.service >> $LOG_REDIRECTION
 }
 
 function MOVE_RTORRENT_BASEDIR () {
@@ -1055,6 +1069,9 @@ function MOVE_RTORRENT_BASEDIR () {
 	#rtorrent_user_group=$(groups $rtorrent_user_name | cut -d' ' -f3)
 	rtorrent_user_group=$(cat /etc/systemd/system/rtorrent.service | grep 'Group' | cut -d'=' -f2)
 	
+	user_of_rtorrent_group=$(grep $rtorrent_user_group /etc/group | cut -d':' -f4)
+	IFS=',' read -a list_of_rtorrent_group_user <<< "$user_of_rtorrent_group"
+	
 	rtorrentuser=${list_of_rtorrent_group_user[@]/"www-data"}
 	rtorrentuser="${rtorrentuser[@]}"
 	#remove space from String
@@ -1063,10 +1080,10 @@ function MOVE_RTORRENT_BASEDIR () {
 	#location=$(cat /etc/systemd/system/rtorrent.service | grep "ExecStart" | cut -d'=' -f3 | cut -d'.' -f1)
 	status=$(ls -lrt /home/$rtorrentuser | grep "rtorrent" | grep -c "^l")
 	
-	PORT_RANGE=$(grep 'range.set' $rtorrent_rc_path | cut -d' ' -f3)
+	PORT_RANGE=$(grep -m 1 'range.set' $rtorrent_rc_path | cut -d' ' -f3)
 	PORT_RANGE_MIN=$(echo $PORT_RANGE | cut -d'-' -f1)
 	PORT_RANGE_MAX=$(echo $PORT_RANGE | cut -d'-' -f2)
-	PORT_SET=$(grep 'random.set' $rtorrent_rc_path | cut -d' ' -f3)
+	PORT_SET=$(grep -m 1 'random.set' $rtorrent_rc_path | cut -d' ' -f3)
 	DLFOLDER=$rtorrent_basedir
 	
 	PRESENT_PORT_SET=$PORT_SET
@@ -1156,8 +1173,8 @@ rtorrent folder stucture:\n
 			#echo "differ"
 			sed -i 's#'"$PRESENT_DLFOLDER"'#'"${RC[2]}"'#' $rtorrent_rc_path
 			
-			rm $PRESENT_DLFOLDER/rtorrent/.session/*.libtorrent_resume
-			rm $PRESENT_DLFOLDER/rtorrent/.session/*.rtorrent
+			rm -f $PRESENT_DLFOLDER/rtorrent/.session/*.libtorrent_resume
+			rm -f $PRESENT_DLFOLDER/rtorrent/.session/*.rtorrent
 			#sed -i 's#'"$PRESENT_DLFOLDER"'#'"${RC[2]}"'#g' $PRESENT_DLFOLDER/rtorrent/.session/*.torrent.rtorrent
 			
 			sed -i 's#'"$PRESENT_DLFOLDER"'#'"${RC[2]}"'#' /etc/systemd/system/rtorrent.service
@@ -1168,14 +1185,16 @@ rtorrent folder stucture:\n
 				unlink /home/$rtorrentuser/rtorrent 2>> /dev/null
 			fi
 			
-			mv $PRESENT_DLFOLDER/rtorrent ${RC[2]}/rtorrent
+			#mv -vf $PRESENT_DLFOLDER/rtorrent/ ${RC[2]}/rtorrent
+			mv -f $PRESENT_DLFOLDER/rtorrent/ ${RC[2]}/
 			chown -R $rtorrent_user_name:$rtorrent_user_group ${RC[2]}/rtorrent/.rtorrent.rc
 			
 			#echo $rtorrentuser
 			#echo ${RC[2]}
 			if [ $status == "1" ]
 			then
-				ln -s ${RC[2]}/rtorrent /home/$rtorrentuser/rtorrent
+				#ln -s ${RC[2]}/rtorrent /home/$rtorrentuser/rtorrent
+				sudo -u $rtorrentuser ln -s ${RC[2]}/rtorrent /home/$rtorrentuser/rtorrent
 			fi
 		else
 			:
@@ -1184,6 +1203,133 @@ rtorrent folder stucture:\n
 		
 		systemctl start rtorrent.service 1> /dev/null;;
 	1)	;;
+	esac
+	MENU
+}
+
+function LAST_RTORRENTRC () {
+	rtorrent_active=$(rtorrent -h | head -n 1 | cut -d' ' -f5 | cut -d'.' -f1-3)
+	rtorrent_user_name=$(cat /etc/systemd/system/rtorrent.service | grep 'User' | cut -d'=' -f2)
+	rtorrent_user_group=$(cat /etc/systemd/system/rtorrent.service | grep 'Group' | cut -d'=' -f2)
+	
+	rtorrent_rc_path=$(cat /etc/systemd/system/rtorrent.service | grep "ExecStart" | cut -d'=' -f3)
+	
+	rtorrent_basedir=$(grep 'method.insert = cfg.basedir' $rtorrent_rc_path | cut -d'"' -f2 | rev | cut -d'/' -f3- | rev)
+	port_range=$(grep 'range.set' $rtorrent_rc_path | cut -d' ' -f3)
+	port_set=$(grep 'random.set' $rtorrent_rc_path | cut -d' ' -f3 | head -n 1)
+	
+	dialog \
+	--backtitle "Get the latest version of the .rtorrent.rc from github and update it" \
+	--title "Overview of the data to be transferred" \
+	--stdout \
+	--begin $x $y \
+	--yes-label "Update" \
+	--extra-button \
+	--extra-label "Restore" \
+	--no-label "Cancel" \
+	--colors \
+	--yesno "\
+Path to to .rtorrent.rc determined and the common values are\n\
+backuped to transfer them to the newer version from git\n\
+\n\
+Determined data:\n\
+\n\
+rtorrent version:            \Z4$rtorrent_active\Z0\n\
+rtorrent user:               \Z4$rtorrent_user_name\Z0\n\
+rtorrent group:              \Z4$rtorrent_user_group\Z0\n\
+\n\
+Path to .rtorrent.rc         \Z4$rtorrent_rc_path\Z0\n\
+\n\
+.rtorrent.rc:\n\
+   basedir:                  \Z4$rtorrent_basedir\Z0\n\
+   port range:               \Z4$port_range\Z0\n\
+   port set:                 \Z4$port_set\Z0\n\
+\n\
+If you hit update the actuall .rtorrent.rc will be backuped\n\
+and the new will be restore with the values. You can restore\n\
+your old .rtorrent.rc if unfortunately the new one is not working\n\
+as expected. If you restore the old .rtorrent.rc the backup will\n\
+replace the active one and vanished.
+"\
+	$height $width
+	EXITCODE=$?
+	# Get exit status
+	# 0 means user hit OK button.
+	# 1 means user hit CANCEL button.
+	# 2 means user hit HELP button.
+	# 3 means user hit EXTRA button.
+	# 255 means user hit [Esc] key.
+	case $EXITCODE in
+	0)		systemctl stop apache2.service
+			systemctl stop rtorrent.service
+			
+			RTORRENT_VERSION=$rtorrent_active
+			
+			RT_UPDATE[0]=""
+			RT_UPDATE[1]=$rtorrent_user_name
+			RT_UPDATE[2]=""
+			RT_UPDATE[3]=$rtorrent_user_group
+			RT_UPDATE[4]=$rtorrent_basedir/rtorrent
+			RT_UPDATE[5]=""
+			
+			cp -f $rtorrent_rc_path $rtorrent_rc_path.backup
+			
+			RTORRENT "${RT_UPDATE[@]}"
+			
+			# RC[_] 0 Portrange, 1 random port set, 2 rtorrent basedir
+			sed -i '/range.set/ s/50000-50000/'"$port_range"'/' $rtorrent_rc_path
+			sed -i '/random.set/ s/no/'"$port_set"'/' $rtorrent_rc_path
+			sed -i 's#/srv#'"$rtorrent_basedir"'#' $rtorrent_rc_path
+			
+			systemctl start rtorrent.service
+			systemctl start apache2.service
+			systemctl status rtorrent.service --no-pager 2>&1 | dialog --colors --begin $x $y --sleep 3 --progressbox "Latest rtorrent.rc downloaded from github and rtorrent.service restarted" $height $width
+			#dialog --title "Done" --stdout --begin $small_x $y --sleep 3 --infobox "\nLatest rtorrent.rc downloaded from github" $small_height $width
+			;;
+	1|255)	;;
+	3)		if [ ! -f $rtorrent_rc_path.backup ]
+			then
+				dialog --title "Error" --stdout --begin $small_x $y --sleep 3 --infobox "\nThere is no backup from .rtorrent.rc" $small_height $width
+			else
+				systemctl stop apache2.service
+				systemctl stop rtorrent.service
+				
+				rm $rtorrent_rc_path
+				mv $rtorrent_rc_path.backup $rtorrent_rc_path
+			
+				chown -R $rtorrent_user_name:$rtorrent_user_group $rtorrent_rc_path
+			
+				systemctl start rtorrent.service
+				systemctl start apache2.service
+				systemctl status rtorrent.service --no-pager 2>&1 | dialog --colors --begin $x $y --sleep 3 --progressbox "Restored rtorrent.rc rtorrent.service restarted" $height $width
+				#dialog --title "Done" --stdout --begin $small_x $y --sleep 4 --infobox "\nRestored rtorrent.rc" $small_height $width
+			fi
+			;;
+	esac
+	MENU
+}
+
+function ENV_CHECK {
+	CURRENT_CONF=$(a2query -s | cut -d' ' -f1 | grep -v https_redirect)
+	
+	sudo -E -u www-data php /var/www/$CURRENT_CONF/php/initplugins.php
+	link=$(sudo -E -u www-data php /var/www/$CURRENT_CONF/env_check.php)
+	
+	dialog --title "Enviromental check" \
+	--backtitle "Running ruTorrent $CURRENT_CONF" \
+	--stdout \
+	--begin $x $y \
+	--no-collapse \
+	--msgbox "$link" $height $width
+	EXITCODE=$?
+	# Get exit status
+	# 0 means user hit OK button.
+	# 1 means user hit CANCEL button.
+	# 2 means user hit HELP button.
+	# 3 means user hit EXTRA button.
+	# 255 means user hit [Esc] key.
+	case $EXITCODE in
+	0|1|255)   ;;
 	esac
 	MENU
 }
@@ -1222,7 +1368,9 @@ function SELF_SIGNED () {
 		--title "Self Signed certification" \
 		--stdout \
 		--begin $small_x $y \
-		--ok-label "Abort" --extra-button --extra-label "Renew cert" \
+		--ok-label "Abort" \
+		--extra-button \
+		--extra-label "Renew cert" \
 		--msgbox "Activ VHost used allready SSL, aborted" $small_height $width
 		EXITCODE=$?
 		# Get exit status
@@ -1462,12 +1610,22 @@ function MENU_RUTORRENT () {
 	MENU
 }
 
-#https://unix.stackexchange.com/questions/285924/how-to-compare-a-programs-version-in-a-shell-script
+#https://mike632t.wordpress.com/2017/03/02/compairing-version-numbers-using-dpkg/
+#• eq (equal): gleich (=, ==)
+#• ne (not equal): ungleich (!=, <>)
+#• lt (less than): kleiner als (<)
+#• le (less than or equal / less equal): kleiner oder gleich (<=)
+#• gt (greater than): größer als (>)
+#• ge (greater than or equal / greater equal): größer oder gleich (>=)
+#if $(dpkg --compare-versions "2" "ge" "2"); then echo true; else echo false; fi
 function COMPARE_NUMBERS () {
-	currentver=$1
-	requiredver=$2
+	currentver=$(echo $1 | sed 's/v//g')
+	requiredver=$(echo $2 | sed 's/v//g')
 	
-	if [ "$(printf '%s\n' "$requiredver" "$currentver" | sort -V | head -n1)" = "$requiredver" ]
+	#echo $1
+	#echo $2
+	
+	if $(dpkg --compare-versions $currentver "ge" $requiredver)
 	then
 		#echo "${currentver} is greater than or equal to ${requiredver}"
 		return 0
@@ -1477,6 +1635,21 @@ function COMPARE_NUMBERS () {
 	fi
 }
 
+#https://unix.stackexchange.com/questions/285924/how-to-compare-a-programs-version-in-a-shell-script
+#function COMPARE_NUMBERS () {
+#	currentver=$1
+#	requiredver=$2
+	
+#	if [ "$(printf '%s\n' "$requiredver" "$currentver" | sort -V | head -n1)" = "$requiredver" ]
+#	then
+#		#echo "${currentver} is greater than or equal to ${requiredver}"
+#		return 0
+#	else
+#		#echo "${currentver} less than ${requiredver}"
+#		return 1
+#	fi
+#}
+
 function INSTALL_RUTORRENT () {	
 	if [ -z "$1" ]
 	then
@@ -1485,9 +1658,6 @@ function INSTALL_RUTORRENT () {
 	else
 		SELECTED=$1
 		SELECTED_CUT="ruTorrent-${SELECTED:1}"
-		SELECTED_MAJOR=$(echo ${SELECTED:1} | cut -d. -f1)
-		SELECTED_MINOR=$(echo ${SELECTED:1} | cut -d. -f2)
-		SELECTED_PATCH=$(echo ${SELECTED:1} | cut -d. -f3)
 		
 		############## install ruTorrent
 		wget -q https://github.com/Novik/ruTorrent/archive/refs/tags/$SELECTED.zip -O /var/www/$SELECTED_CUT.zip
@@ -1501,7 +1671,11 @@ function INSTALL_RUTORRENT () {
 		sed -i '/scgi_host/ s|127.0.0.1|unix:///run/rtorrent/rpc.socket|g' /var/www/$SELECTED_CUT/conf/config.php
 		
 		#move ruTorrent errorlog to a folder writeable by www-data
-		sed -i '/log_file/ s|/tmp/errors.log|/var/log/apache2/rutorrent-errors.log|g' /var/www/$SELECTED_CUT/conf/config.php
+		mkdir -p /var/log/rutorrent
+		chmod 777 /var/log/rutorrent
+		chown www-data:www-data /var/log/rutorrent
+		
+		sed -i '/log_file/ s|/tmp/errors.log|/var/log/rutorrent/errors.log|g' /var/www/$SELECTED_CUT/conf/config.php
 		
 		#use localHostedMode (ruTorrent 4.0.1+)
 		if COMPARE_NUMBERS $SELECTED "v4.0.1"
@@ -1536,7 +1710,7 @@ function INSTALL_RUTORRENT () {
 			sudo python$python_version_major -m pip install cloudscraper --quiet >> $LOG_REDIRECTION 2>&1
 		fi
 		
-		if COMPARE_NUMBERS $SELECTED_MAJOR "5"
+		if COMPARE_NUMBERS $SELECTED "5"
 		then
 			echo "ruTorrent equal or above version 5" >> $LOG_REDIRECTION 2>&1
 			if [[ -e /usr/bin/dumptorrent ]]
@@ -1562,7 +1736,6 @@ function INSTALL_RUTORRENT () {
 			dt_intallation="false"
 		fi
 		
-		#if COMPARE_NUMBERS $SELECTED_MAJOR "5"
 		if $dt_intallation
 		then
 			echo "install dumptorrent" >> $LOG_REDIRECTION 2>&1
@@ -1624,7 +1797,7 @@ function INSTALL_RUTORRENT () {
 			--description "DumpTorrent is a command-line utility that displays detailed information about .torrent files" \
 			--url "https://github.com/tomcdj71/dumptorrent" \
 			--maintainer "Thomas Chauveau <contact.tomc@yahoo.com>" \
-			--license "MIT" \
+			--license "GPL2" \
 			--depends "libc6" \
 			--deb-compression xz \
 			--deb-priority optional \
@@ -1658,7 +1831,7 @@ function INSTALL_RUTORRENT () {
 		
 		if [ ! -f /usr/local/bin/geoip_update.bash ]
 		then
-			echo "install geoip MaxMnd Map"
+			echo "install geoip MaxMnd Map" 1>> $LOG_REDIRECTION
 			
 			mkdir -p /usr/share/GeoIP
 			chmod 755 /usr/share/GeoIP
@@ -1716,8 +1889,93 @@ EOF
 			systemctl start geoip.timer
 		fi
 		
+		if COMPARE_NUMBERS $SELECTED "v5.3.19"
+		then
+			echo "install public_suffix_list updater" 1>> $LOG_REDIRECTION
+			
+			if [ ! -f /usr/local/bin/public_suffix_list_update.bash ]
+			then
+				cat > "/usr/local/bin/public_suffix_list_update.bash" <<-EOF
+#!/bin/bash
+
+CURRENT_CONF=\$(a2query -s | cut -d' ' -f1 | grep -v https_redirect)
+SELECTED=v\$(echo \$CURRENT_CONF | cut -d'-' -f2)
+
+#https://unix.stackexchange.com/questions/285924/how-to-compare-a-programs-version-in-a-shell-script
+function COMPARE_NUMBERS () {
+	currentver=\$(echo \$1 | sed 's/v//g')
+	requiredver=\$(echo \$2 | sed 's/v//g')
+	
+	if $(dpkg --compare-versions \$currentver "ge" \$requiredver)
+	then
+		#echo "\${currentver} is greater than or equal to \${requiredver}"
+		return 0
+	else
+		#echo "\${currentver} less than \${requiredver}"
+		return 1
+	fi
+}
+
+if COMPARE_NUMBERS \$SELECTED "v5.3.19"
+then
+	curl -fsSL https://publicsuffix.org/list/public_suffix_list.dat -o /var/www/\$CURRENT_CONF/php/public_suffix_list.dat
+
+	chown www-data:www-data /var/www/\$CURRENT_CONF/php/public_suffix_list.dat
+	chmod 775 /var/www/\$CURRENT_CONF/php/public_suffix_list.dat
+fi
+EOF
+
+				chmod +x /usr/local/bin/public_suffix_list_update.bash
+				
+				cat > "/etc/systemd/system/public_suffix_list.service" <<-EOF
+[Unit]
+Description=public_suffix_list update scheduler
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/public_suffix_list_update.bash
+
+[Install]
+WantedBy=default.target
+EOF
+
+				cat > "/etc/systemd/system/public_suffix_list.timer" <<-EOF
+[Unit]
+Description=Schedule public_suffix_list update every 10 days
+RefuseManualStart=no  # Allow manual starts
+RefuseManualStop=no   # Allow manual stops
+
+[Timer]
+#Execute job if it missed a run due to machine being off
+Persistent=true
+#Run 120 seconds after boot for the first time
+OnBootSec=120
+#Run every 10 days thereafter
+#OnCalendar=*-*-1/10 01:00:00
+OnUnitActiveSec=10d
+#File describing job to execute
+Unit=public_suffix_list.service
+
+[Install]
+WantedBy=timers.target
+EOF
+
+				systemctl daemon-reload
+				systemctl enable public_suffix_list.service
+				systemctl enable public_suffix_list.timer
+				systemctl start public_suffix_list.service
+				systemctl start public_suffix_list.timer
+			fi
+			
+			#update public_suffix_list once whie installing rutorrent
+			curl -fsSL https://publicsuffix.org/list/public_suffix_list.dat -o /var/www/$SELECTED_CUT/php/public_suffix_list.dat
+		fi
+		
 		chown -R www-data:www-data /var/www/$SELECTED_CUT
 		chmod -R 775 /var/www/$SELECTED_CUT
+		
+		# set folder share to 777 so rutorrent can store settings/uploads there
+		#chmod 777 /var/www/$SELECTED_CUT/share
 		
 		CREATE_AND_ACTIVATE_CONF $SELECTED_CUT
 		
@@ -1726,6 +1984,9 @@ EOF
 		cat /var/www/$SELECTED_CUT/conf/config.php 1>> $LOG_REDIRECTION
 		echo "Apache $SELECTED_CUT.conf vhost" 1>> $LOG_REDIRECTION
 		cat /etc/apache2/sites-available/$SELECTED_CUT.conf 1>> $LOG_REDIRECTION
+		
+		sudo -E -u www-data php /var/www/$SELECTED_CUT/php/initplugins.php 1>> $LOG_REDIRECTION
+		sudo -E -u www-data php /var/www/$SELECTED_CUT/env_check.php 1>> $LOG_REDIRECTION
 	fi
 }
 
@@ -2667,10 +2928,12 @@ function INSTALLATION () {
 	#INSTALL_RTORRENT
 	(time INSTALL_RTORRENT $RTORRENT_VERSION) >> $LOG_REDIRECTION 2>&1
 	(time RTORRENT "${RT_DAEMON[@]}") >> $LOG_REDIRECTION 2>&1
+	(time CREATE_TMPFILES "${RT_DAEMON[@]}") >> $LOG_REDIRECTION 2>&1
+	(time RTORRENT_SERVICE "${RT_DAEMON[@]}") >> $LOG_REDIRECTION 2>&1
 	
-	PORT_RANGE=$(grep 'range.set' ${RC[2]}/rtorrent/.rtorrent.rc | cut -d' ' -f3)
-	PORT_SET=$(grep 'random.set' ${RC[2]}/rtorrent/.rtorrent.rc | cut -d' ' -f3)
-	DLFOLDER=$(grep 'method.insert = cfg.basedir' ${RC[2]}/rtorrent/.rtorrent.rc | cut -d'"' -f2 | rev | cut -d'/' -f3- | rev)
+	PORT_RANGE=$(grep -m 1 'range.set' ${RC[2]}/rtorrent/.rtorrent.rc | cut -d' ' -f3)
+	PORT_SET=$(grep -m 1 'random.set' ${RC[2]}/rtorrent/.rtorrent.rc | cut -d' ' -f3)
+	DLFOLDER=$(grep -m 1 'method.insert = cfg.basedir' ${RC[2]}/rtorrent/.rtorrent.rc | cut -d'"' -f2 | rev | cut -d'/' -f3- | rev)
 	
 	# RC[_] 0 Portrange, 1 random port set, 2 rtorrent basedir
 	sed -i '/range.set/ s/'"$PORT_RANGE"'/'"${RC[0]}"'/' ${RC[2]}/rtorrent/.rtorrent.rc
@@ -2898,6 +3161,8 @@ function REMOVE_ALL () {
 		apt-get update >> $removelogfile 2>&1
 	fi
 	
+	rm -fR /var/log/rutorrent 1>> $removelogfile
+	
 	#grep the installed unrar variant (unrar or unrar-free)
 	unrar_variant=$(dpkg -l | grep ^ii | awk '{print $2}' | grep "unrar")
 	
@@ -2933,6 +3198,19 @@ function REMOVE_ALL () {
 		rm -f /usr/local/bin/geoip_update.bash >> $removelogfile 2>&1
 		rm -f /etc/systemd/system/geoip.service >> $removelogfile 2>&1
 		rm -f /etc/systemd/system/geoip.timer >> $removelogfile 2>&1
+	fi
+	
+	systemctl stop public_suffix_list.timer
+	systemctl stop public_suffix_list.service
+	systemctl disable public_suffix_list.timer
+	systemctl disable public_suffix_list.service
+	systemctl daemon-reload
+	
+	if [ -f /usr/local/bin/public_suffix_list_update.bash ]
+	then
+		rm -f /usr/local/bin/public_suffix_list_update.bash >> $removelogfile 2>&1
+		rm -f /etc/systemd/system/public_suffix_list.service >> $removelogfile 2>&1
+		rm -f /etc/systemd/system/public_suffix_list.timer >> $removelogfile 2>&1
 	fi
 	
 	echo -e "XXX\n70\nClean system (apt autoremove)\nXXX"
@@ -3106,7 +3384,7 @@ ruTorrent:\n\
    apache2 Service:          \Z4$a2_service\Z0\n\
    apache2 Version:          \Z4$apache2_version\Z0\n\
    php Version:              \Z4$php_version\Z0\n\
-   aktive ruTorrent Version: \Z4$activ_rutorrent\Z0\n\
+   active ruTorrent Version: \Z4$activ_rutorrent\Z0\n\
    SSL Encryption:           \Z4$ssl_redirect\Z0\n\
    Web Authentication:       \Z4$webauth\Z0\n\
 \n\

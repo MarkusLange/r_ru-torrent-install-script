@@ -1,3 +1,22 @@
+Version 4.9
+* correcting "make install" to "checkinstall" in the windows
+  when you compile libtorrent and rtorrent on your system
+* correcting dumptorrent license from MIT to GPL2
+* add support for system.umask.set so dumptorrent can read the
+  torrent informations
+* remove sed command to remove double empty lines
+* fix writing for rutorrent-error.log
+* now php env_check.php runs with
+  RESULT: all required checks passed.
+* fix move/change rtorrent function
+* add support for the public_suffix_list.dat the file can be
+  outdated after 56 days integrated since v5.3.19 updated
+  every 10 days automaticaly inside the activ rutorrent variant
+* compare versions now uses "dpkg --compare-versions"
+* add progressbox for the download of libtorrent and rtorrent
+  from github
+---------------------------------------------------------------
+
 Version 4.8
 * add php-zip for source plugin and php-sqlite3 for geoip
   plugin needed to the installation for ruTorrent v5.3.14
