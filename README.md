@@ -29,6 +29,9 @@ Drop support for rtorrent 0.9.6 and older with Version 3.8
 
 Use integrated rewritten geoip plugin after ruTorrent 5.3.1 with Version 4.1
 
+Add an option to download the latest rtorrent.rc from rakshasas github so you can update to a newer version when using an more actuall rtorrent and
+the possibility to do the env_check.php on your own with Version 4.9
+
 Scripted Installation
 ![Scriptet](https://github.com/MarkusLange/r_ru-torrent-install-script/blob/main/screenshots/I_Scripted%20Installation.PNG)
 Configure your Server, select your favorit ruTorrent version and other things
