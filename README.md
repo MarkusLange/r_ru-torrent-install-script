@@ -102,6 +102,7 @@ Overview of the installed system
   - change rtorrent.rc settings (portrange, random port) or move rtorrent base dir afterwards without reinstallation
   - change rtorrent user retrospektiv
   - add or remove softlink from rtorrent basedir to rtorrent user
+  - does env_check.php after the installation added to install.log
 - ruTorrent
   - ruTorrent can easily updated/changed
   - add python path to ruTorrent `config.php` to support cloudflare (3.9+)
@@ -113,6 +114,7 @@ Overview of the installed system
   - did not use deprecated libapache2-mod-scgi (last update 1.13-1.1 02 Jul 2013, https://metadata.ftp-master.debian.org/changelogs//main/s/scgi/scgi_1.13-1.1_changelog)
   - remove Serversignature from Unauthorized HTML redirect from WebAuth (https://www.inmotionhosting.com/support/server/apache/hide-apache-version-and-linux-os/)
   - use localhostmode from ruTorrent (4.0.1+)
+  - included support for public_suffix_list.dat (5.3.19) add automatic update for the public_suffix_list.dat
 - rtorrent
   - rtorrent can easily updated/changed
   - choose between rtorrent from distro repository and releases from github or afterwards from github master (seperate script: librtorrent-install-from-git.bash)
