@@ -1,3 +1,14 @@
+Version 5.0
+* some cleanups inside the code
+* change ipv4 service to ifconfig.me
+* remove /usr/share/GeoIP/last_update.log grep last update now
+  from systemd timers
+* fix public_suffix_list_update.bash file needs to remove with
+  "sudo rm /usr/local/bin/public_suffix_list_update.bash"
+  before the next ruTorrent update to replace it with a new one
+* correcting presentation of last and next update intervall
+---------------------------------------------------------------
+
 Version 4.9
 * correcting "make install" to "checkinstall" in the windows
   when you compile libtorrent and rtorrent on your system

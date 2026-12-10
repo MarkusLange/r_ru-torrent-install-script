@@ -23,7 +23,7 @@ the_group=rt-common
 change_on_script=true
 
 #Script versionnumber
-script_versionumber="V4.9"
+script_versionumber="V5.0"
 #Fullmenu true,false
 fullmenu=false
 
@@ -406,7 +406,8 @@ function CHANGELOG {
 	# github
 	link=$(wget -q -O - https://raw.githubusercontent.com/MarkusLange/r_ru-torrent-install-script/main/changelog)
 	
-	dialog --title "Changelog" \
+	dialog \
+	--title "Changelog" \
 	--stdout \
 	--begin $x $y \
 	--no-collapse \
@@ -588,7 +589,8 @@ function CREATE_USER () {
 	
 	if [[ $state == "error" ]]
 	then
-		dialog --title "Error" \
+		dialog \
+		--title "Error" \
 		--stdout \
 		--begin $small_x $y \
 		--msgbox "\
@@ -806,7 +808,9 @@ function SYSTEM_UPDATE {
 }
 
 function APACHE2 {
-	apt-get install -y openssl apache2 apache2-utils php$PHP_VERSION php$PHP_VERSION-mbstring php$PHP_VERSION-curl php$PHP_VERSION-cli php$PHP_VERSION-xml php$PHP_VERSION-zip php$PHP_VERSION-sqlite3 libapache2-mod-php$PHP_VERSION unzip curl 2>/dev/null 1>> $LOG_REDIRECTION
+	#apt-get install -y openssl apache2 apache2-utils php$PHP_VERSION php$PHP_VERSION-mbstring php$PHP_VERSION-curl php$PHP_VERSION-cli php$PHP_VERSION-xml php$PHP_VERSION-zip php$PHP_VERSION-sqlite3 libapache2-mod-php$PHP_VERSION unzip curl 2>/dev/null 1>> $LOG_REDIRECTION
+	
+	apt-get install -y openssl unzip curl apache2 apache2-utils php$PHP_VERSION php$PHP_VERSION-{mbstring,curl,cli,xml,zip,sqlite3} libapache2-mod-php$PHP_VERSION >> $LOG_REDIRECTION 2>&1
 	
 	#https://www.digitalocean.com/community/tutorials/apache-configuration-error-ah00558-could-not-reliably-determine-the-server-s-fully-qualified-domain-name
 	echo "ServerName 127.0.0.1" >> /etc/apache2/apache2.conf
@@ -1315,8 +1319,9 @@ function ENV_CHECK {
 	sudo -E -u www-data php /var/www/$CURRENT_CONF/php/initplugins.php
 	link=$(sudo -E -u www-data php /var/www/$CURRENT_CONF/env_check.php)
 	
-	dialog --title "Enviromental check" \
-	--backtitle "Running ruTorrent $CURRENT_CONF" \
+	dialog \
+	--title "Enviromental check" \
+	--backtitle "Running $(echo $CURRENT_CONF | sed 's/-/ /g')" \
 	--stdout \
 	--begin $x $y \
 	--no-collapse \
@@ -1844,8 +1849,6 @@ rm -f /usr/share/GeoIP/*.mmdb
 wget -q https://github.com/snowinszu/GeoLite.mmdb/raw/download/GeoLite2-ASN.mmdb --directory-prefix=/usr/share/GeoIP/
 wget -q https://github.com/snowinszu/GeoLite.mmdb/raw/download/GeoLite2-City.mmdb --directory-prefix=/usr/share/GeoIP/
 wget -q https://github.com/snowinszu/GeoLite.mmdb/raw/download/GeoLite2-Country.mmdb --directory-prefix=/usr/share/GeoIP/
-
-echo "Updated on \$(date '+%a %Y-%m-%d %T %Z')" > "/usr/share/GeoIP/last_update.log"
 EOF
 		
 			chmod +x /usr/local/bin/geoip_update.bash
@@ -1906,7 +1909,7 @@ function COMPARE_NUMBERS () {
 	currentver=\$(echo \$1 | sed 's/v//g')
 	requiredver=\$(echo \$2 | sed 's/v//g')
 	
-	if $(dpkg --compare-versions \$currentver "ge" \$requiredver)
+	if \$(dpkg --compare-versions \$currentver "ge" \$requiredver)
 	then
 		#echo "\${currentver} is greater than or equal to \${requiredver}"
 		return 0
@@ -2558,7 +2561,8 @@ function SCRIPT () {
 			
 			if [[ $state == "error" ]]
 			then
-				dialog --title "Error" \
+				dialog \
+				--title "Error" \
 				--stdout \
 				--begin $small_x $y \
 				--msgbox "\
@@ -3021,7 +3025,8 @@ function UNUSED_RUTORRENTS () {
 	full="$variablenname$last"
 	IFS='"' read -a RU_VERSIONS_INSTALLED <<< "$full"
 	
-	OUTPUT=$(dialog --title "Choose ruTorrent Versions to remove" \
+	OUTPUT=$(dialog \
+	--title "Choose ruTorrent Versions to remove" \
 	--stdout \
 	--begin $x $y \
 	--output-separator $separator \
@@ -3292,7 +3297,9 @@ The uninstallation is logged in the remove.log"\
 }
 
 function INSTALLED_INFORMATION {
-	external_ip=$(wget -O - -q ipv4.icanhazip.com 2>/dev/null)
+	#external_ip=$(wget -O - -q ipv4.icanhazip.com 2>/dev/null)
+	#external_ip=$(host -4 myip.opendns.com resolver1.opendns.com | grep "has address" | cut -d' ' -f4)
+	external_ip=$(wget -4 -qO- ifconfig.me 2>/dev/null)
 	internal_ip=$(hostname -I | cut -d' ' -f1 | sed 's/ //g')
 	
 	a2_service=$(systemctl status apache2.service --no-pager | grep Active: | cut -d" " -f7-8)
@@ -3325,9 +3332,10 @@ function INSTALLED_INFORMATION {
 	
 	rtorrent_basedir=$(find / -not \( -path /proc/sys/fs/binfmt_misc -prune \) -name rtorrent-*.log 2>> /dev/null | rev | cut -d'/' -f3- | rev | head -n 1)
 	port_range=$(grep 'range.set' $rtorrent_basedir/.rtorrent.rc | cut -d' ' -f3)
-	port_set=$(grep 'random.set' $rtorrent_basedir/.rtorrent.rc | cut -d' ' -f3)
+	port_set=$(grep -m 1 'random.set' $rtorrent_basedir/.rtorrent.rc | cut -d' ' -f3)
 	
 	activ_rutorrent=$(a2query -s | cut -d' ' -f1 | grep -v https_redirect | cut -d'-' -f2)
+	
 	#if [[ $(a2query -s | cut -d' ' -f1 | grep -cq https_redirect) -ne 0 ]]
 	if ( a2query -s | cut -d' ' -f1 | grep -cq https_redirect )
 	then
@@ -3353,8 +3361,23 @@ function INSTALLED_INFORMATION {
 	fi
 	
 	maxmind_update_intervall=$(grep "OnCalendar" /etc/systemd/system/geoip.timer | cut -d"/" -f2 | cut -d" " -f1)
-	last_update_intervall=$(cat /usr/share/GeoIP/last_update.log | cut -d' ' -f3-)
-	next_update_intervall=$(systemctl list-timers | grep geoip | cut -d" " -f-4)
+	last_update_intervall=$(systemctl list-timers | grep geoip | cut -c43-70)
+	next_update_intervall=$(systemctl list-timers | grep geoip | cut -c1-27)
+		
+	if COMPARE_NUMBERS $activ_rutorrent "v5.3.19"
+	then
+		public_suffix_list_update_intervall=$(grep "OnUnitActiveSec" /etc/systemd/system/public_suffix_list.timer | cut -d"=" -f2 | cut -d"d" -f1)
+		last_public_suffix_list_update_intervall=$(systemctl list-timers | grep public_suffix_list | cut -c43-70)
+		next_public_suffix_list_update_intervall=$(systemctl list-timers | grep public_suffix_list | cut -c1-27)
+		public_suffix_list_timer=$(systemctl status public_suffix_list.timer --no-pager | grep Active: | cut -d" " -f7-8)
+		public_suffix_list_service=$(systemctl status public_suffix_list.service --no-pager | grep Active: | cut -d" " -f7-8)
+	else
+		public_suffix_list_update_intervall="-"
+		last_public_suffix_list_update_intervall="-"
+		next_public_suffix_list_update_intervall="-"
+		public_suffix_list_timer="-"
+		public_suffix_list_service="-"
+	fi
 	
 	unrar_variant=$(dpkg -l | grep ^ii | awk '{print $2}' | grep "unrar")
 	
@@ -3366,37 +3389,44 @@ function INSTALLED_INFORMATION {
 	--colors \
 	--msgbox "\
 Network:\n\
-   External IP:              \Z4$external_ip\Z0\n\
-   Internal IP:              \Z4$internal_ip\Z0\n\
+   External IP:                 \Z4$external_ip\Z0\n\
+   Internal IP:                 \Z4$internal_ip\Z0\n\
 \n\
 rTorrent:\n\
-   rTorrent Service:         \Z4$rT_service\Z0\n\
-   Version:                  \Z4$rtorrent_active\Z0\n\
-   Daemon User:              \Z4$rtorrent_user_name\Z0\n\
-   Daemon Group:             \Z4$rtorrent_user_group\Z0\n\
-   Group Members:            \Z4$user_of_rtorrent_group\Z0\n\
-   Basedir Path:             \Z4$rtorrent_basedir\Z0\n\
-   Portrange                 \Z4$port_range\Z0\n\
-   Random Listening port     \Z4$port_set\Z0\n\
-   Softlink:                 \Z4$softlink\Z0\n\
+   Version:                     \Z4$rtorrent_active\Z0\n\
+   rTorrent Service:            \Z4$rT_service\Z0\n\
+   Daemon User:                 \Z4$rtorrent_user_name\Z0\n\
+   Daemon Group:                \Z4$rtorrent_user_group\Z0\n\
+   Group Members:               \Z4$user_of_rtorrent_group\Z0\n\
+   Basedir Path:                \Z4$rtorrent_basedir\Z0\n\
+   Portrange                    \Z4$port_range\Z0\n\
+   Random Listening port        \Z4$port_set\Z0\n\
+   Softlink:                    \Z4$softlink\Z0\n\
 \n\
 ruTorrent:\n\
-   apache2 Service:          \Z4$a2_service\Z0\n\
-   apache2 Version:          \Z4$apache2_version\Z0\n\
-   php Version:              \Z4$php_version\Z0\n\
-   active ruTorrent Version: \Z4$activ_rutorrent\Z0\n\
-   SSL Encryption:           \Z4$ssl_redirect\Z0\n\
-   Web Authentication:       \Z4$webauth\Z0\n\
+   active ruTorrent Version:    \Z4$activ_rutorrent\Z0\n\
+   apache2 Service:             \Z4$a2_service\Z0\n\
+   apache2 Version:             \Z4$apache2_version\Z0\n\
+   php Version:                 \Z4$php_version\Z0\n\
+   SSL Encryption:              \Z4$ssl_redirect\Z0\n\
+   Web Authentication:          \Z4$webauth\Z0\n\
 \n\
 MaxMind IP Map:\n\
-   geoip Timer:              \Z4$geo_timer\Z0\n\
-   geoip Service:            \Z4$geo_service\Z0\n\
-   MaxMind Update Interval:  \Z4$maxmind_update_intervall\Z0 Days\n\
-   Last Update:              \Z4$last_update_intervall\Z0\n\
-   Next Update:              \Z4$next_update_intervall\Z0\n\
+   geoip Timer:                 \Z4$geo_timer\Z0\n\
+   geoip Service:               \Z4$geo_service\Z0\n\
+   Update Interval:             \Z4$maxmind_update_intervall\Z0 Days\n\
+   Last Update:                 \Z4$last_update_intervall\Z0\n\
+   Next Update:                 \Z4$next_update_intervall\Z0\n\
+\n\
+Public suffix list:\n\
+   public suffix list Timer:    \Z4$public_suffix_list_timer\Z0\n\
+   public suffix list Service:  \Z4$public_suffix_list_service\Z0\n\
+   Update Interval:             \Z4$public_suffix_list_update_intervall\Z0 Days\n\
+   Last Update:                 \Z4$last_public_suffix_list_update_intervall\Z0\n\
+   Next Update:                 \Z4$next_public_suffix_list_update_intervall\Z0\n\
 \n\
 unrar:\n\
-   Variant:                  \Z4$unrar_variant\Z0"\
+   Variant:                     \Z4$unrar_variant\Z0"\
 	$height $width
 	EXITCODE=$?
 	# Get exit status
