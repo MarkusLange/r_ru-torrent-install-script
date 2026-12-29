@@ -1,3 +1,14 @@
+Version 5.1
+* fix typo with wrong spelled daemon
+* modify fpm deb build to work under debian 13 Trixie
+* change ipv4 service to ifconfig.me also on the
+  Installation Completed window, fixing a bug with it.
+* move first run of the public_suffix_list.service around so
+  the service runs on the right conf on the first run
+* change the updateinvall to every 2 days for the the
+  public_suffix_list.dat since the list is updated daily
+---------------------------------------------------------------
+
 Version 5.0
 * some cleanups inside the code
 * change ipv4 service to ifconfig.me

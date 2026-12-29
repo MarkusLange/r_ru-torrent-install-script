@@ -7,6 +7,7 @@ separator=":"
 #https://www.baeldung.com/linux/get-current-user
 #switched to logname as standard
 stdin_user=$(logname)
+stdin_group=$(id -gn $stdin_user)
 
 #Install Logfile
 logfile=/home/$stdin_user/install.log
@@ -23,7 +24,7 @@ the_group=rt-common
 change_on_script=true
 
 #Script versionnumber
-script_versionumber="V5.0"
+script_versionumber="V5.1"
 #Fullmenu true,false
 fullmenu=false
 
@@ -222,11 +223,10 @@ function MENU {
 		               "6" "Remove User"
 		               "4" "Allow SSH"
 		               "5" "Deny SSH"
-		               "7" "Install webserver & php")
+		               "7" "Install webserver & php"
+					   "Z" "Install Complete"
+					   "N" "Script")
 	fi
-	
-	#	               "Z" "Install Complete"
-	#	               "N" "Script"
 	
 	SELECTED=$(dialog \
 	--backtitle "rtorrent & ruTorrent Installation Script $script_versionumber" \
@@ -1040,7 +1040,7 @@ function RTORRENT_SERVICE () {
 	arr=("$@")
 	cat > "/etc/systemd/system/rtorrent.service" <<-EOF
 [Unit]
-Description=rtorrent deamon
+Description=rtorrent daemon
 Requires=network-online.target
 After=apache2.service
 
@@ -1757,7 +1757,7 @@ function INSTALL_RUTORRENT () {
 			
 			sed -i '/precedence/ s/^/#/g' /etc/gai.conf
 			rm -rf /home/$stdin_user/dumptorrent/
-			git clone https://github.com/tomcdj71/dumptorrent.git >> $LOG_REDIRECTION 2>&1
+			sudo -s -u $stdin_user git clone https://github.com/tomcdj71/dumptorrent.git >> $LOG_REDIRECTION 2>&1
 			cd dumptorrent
 			
 			# Download lastest Release
@@ -1795,7 +1795,8 @@ function INSTALL_RUTORRENT () {
 			dt_version=$(grep -oP '(?<=set\(DUMPTORRENT_VERSION ")[^"]*' CMakeLists.txt)
 			
 			# Create the package
-			fpm -s dir -t deb -C staging \
+			#fpm -s dir -t deb -C staging \
+			sudo -s -u $stdin_user /usr/local/bin/fpm -s dir -t deb -C staging \
 			--name dumptorrent \
 			--version $dt_version \
 			--architecture $architecture \
@@ -1944,7 +1945,7 @@ EOF
 
 				cat > "/etc/systemd/system/public_suffix_list.timer" <<-EOF
 [Unit]
-Description=Schedule public_suffix_list update every 10 days
+Description=Schedule public_suffix_list update every 2 days
 RefuseManualStart=no  # Allow manual starts
 RefuseManualStop=no   # Allow manual stops
 
@@ -1953,8 +1954,8 @@ RefuseManualStop=no   # Allow manual stops
 Persistent=true
 #Run 120 seconds after boot for the first time
 OnBootSec=120
-#Run every 10 days thereafter
-#OnCalendar=*-*-1/10 01:00:00
+#Run every 2 days thereafter
+#OnCalendar=*-*-1/2 01:00:00
 OnUnitActiveSec=10d
 #File describing job to execute
 Unit=public_suffix_list.service
@@ -1966,12 +1967,12 @@ EOF
 				systemctl daemon-reload
 				systemctl enable public_suffix_list.service
 				systemctl enable public_suffix_list.timer
-				systemctl start public_suffix_list.service
-				systemctl start public_suffix_list.timer
+				#systemctl start public_suffix_list.service
+				#systemctl start public_suffix_list.timer
 			fi
 			
 			#update public_suffix_list once whie installing rutorrent
-			curl -fsSL https://publicsuffix.org/list/public_suffix_list.dat -o /var/www/$SELECTED_CUT/php/public_suffix_list.dat
+			#curl -fsSL https://publicsuffix.org/list/public_suffix_list.dat -o /var/www/$SELECTED_CUT/php/public_suffix_list.dat
 		fi
 		
 		chown -R www-data:www-data /var/www/$SELECTED_CUT
@@ -1981,6 +1982,14 @@ EOF
 		#chmod 777 /var/www/$SELECTED_CUT/share
 		
 		CREATE_AND_ACTIVATE_CONF $SELECTED_CUT
+		
+		#run the services for the public_suffix_list after activating the new conf so the service works on the correct rutorrent
+		#and updates the file
+		if COMPARE_NUMBERS $SELECTED "v5.3.19"
+		then
+			systemctl start public_suffix_list.service
+			systemctl start public_suffix_list.timer
+		fi
 		
 		# only for install log needed
 		echo "rutorrent config.php" 1>> $LOG_REDIRECTION
@@ -2690,7 +2699,7 @@ rtorrent folder stucture:\n
 			--ok-label "Default" \
 			--extra-button \
 			--extra-label "Change" \
-			--mixedform "Create User and Group for rtorrent deamon" \
+			--mixedform "Create User and Group for rtorrent daemon" \
 			$height $width 0 \
 			"Username :" 1 1 "$the_user"    1 12 20 0 0 \
 			"Usergroup:" 2 1 "$the_group"   2 12 20 0 0 \
@@ -2976,7 +2985,8 @@ function INSTALLATION () {
 }
 
 function INSTALL_COMPLETE {
-	external_ip=$(wget -O - -q ipv4.icanhazip.com 2>/dev/null)
+	#external_ip=$(wget -O - -q ipv4.icanhazip.com 2>/dev/null)
+	external_ip=$(wget -4 -qO- ifconfig.me 2>/dev/null)
 	internal_ip=$(hostname -I | cut -d' ' -f1 | sed 's/ //g')
 	BASEDIR=${RC[2]}
 	
