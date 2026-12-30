@@ -1956,7 +1956,7 @@ Persistent=true
 OnBootSec=120
 #Run every 2 days thereafter
 #OnCalendar=*-*-1/2 01:00:00
-OnUnitActiveSec=10d
+OnUnitActiveSec=2d
 #File describing job to execute
 Unit=public_suffix_list.service
 
