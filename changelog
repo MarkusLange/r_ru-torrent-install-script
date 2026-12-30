@@ -1,3 +1,10 @@
+Version 5.2
+* fix shown "Last Update" on Information about the installed
+  system window for max mind IP and public_suffix_list.dat
+* change the updateinvall (again) to every 2 days for the the
+  public_suffix_list.dat since the list is updated daily
+---------------------------------------------------------------
+
 Version 5.1
 * fix typo with wrong spelled daemon
 * modify fpm deb build to work under debian 13 Trixie

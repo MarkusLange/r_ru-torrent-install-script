@@ -24,7 +24,7 @@ the_group=rt-common
 change_on_script=true
 
 #Script versionnumber
-script_versionumber="V5.1"
+script_versionumber="V5.2"
 #Fullmenu true,false
 fullmenu=false
 
@@ -1956,7 +1956,7 @@ Persistent=true
 OnBootSec=120
 #Run every 2 days thereafter
 #OnCalendar=*-*-1/2 01:00:00
-OnUnitActiveSec=10d
+OnUnitActiveSec=2d
 #File describing job to execute
 Unit=public_suffix_list.service
 
@@ -3371,13 +3371,13 @@ function INSTALLED_INFORMATION {
 	fi
 	
 	maxmind_update_intervall=$(grep "OnCalendar" /etc/systemd/system/geoip.timer | cut -d"/" -f2 | cut -d" " -f1)
-	last_update_intervall=$(systemctl list-timers | grep geoip | cut -c43-70)
+	last_update_intervall=$(systemctl list-timers | grep geoip | cut -c39-65)
 	next_update_intervall=$(systemctl list-timers | grep geoip | cut -c1-27)
 		
 	if COMPARE_NUMBERS $activ_rutorrent "v5.3.19"
 	then
 		public_suffix_list_update_intervall=$(grep "OnUnitActiveSec" /etc/systemd/system/public_suffix_list.timer | cut -d"=" -f2 | cut -d"d" -f1)
-		last_public_suffix_list_update_intervall=$(systemctl list-timers | grep public_suffix_list | cut -c43-70)
+		last_public_suffix_list_update_intervall=$(systemctl list-timers | grep public_suffix_list | cut -c39-65)
 		next_public_suffix_list_update_intervall=$(systemctl list-timers | grep public_suffix_list | cut -c1-27)
 		public_suffix_list_timer=$(systemctl status public_suffix_list.timer --no-pager | grep Active: | cut -d" " -f7-8)
 		public_suffix_list_service=$(systemctl status public_suffix_list.service --no-pager | grep Active: | cut -d" " -f7-8)
